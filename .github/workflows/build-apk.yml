@@ -13,6 +13,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -32,6 +33,29 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Fix Java and Kotlin compatibility
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("source/Yur1Widget/app/build.gradle.kts")
+          content = path.read_text()
+
+          settings = """
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          """
+
+          content = content.replace("android {", settings, 1)
+          path.write_text(content)
+          PY
+
       - name: Build APK
         working-directory: source/Yur1Widget
         run: gradle --no-daemon assembleDebug
@@ -41,4 +65,5 @@ jobs:
         with:
           name: Yur1Widget-APK
           path: source/Yur1Widget/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
           
